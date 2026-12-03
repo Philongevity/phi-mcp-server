@@ -33,3 +33,6 @@ jobs:
           [ "$P" = "$S" ] && [ "$P" = "$SP" ] && [ "$P" = "$I" ]
       - name: Built package reports the same version
         run: node -e "import('./dist/index.js').then(m=>{if(m.VERSION!==require('./package.json').version)process.exit(1);console.log('dist',m.VERSION)})"
+      - name: Owner connector listing is valid (registry limits: description and title <= 100 chars, remote-only)
+        run: |
+          node -e "const s=require('./registry/owner-connector/server.json');const e=[];if(!s.name||!s.version||!s.description)e.push('missing field');if(s.description.length>100)e.push('description '+s.description.length);if(s.title&&s.title.length>100)e.push('title');if(!(s.remotes||[]).length)e.push('no remote');if(s.packages)e.push('packages not expected');if(e.length){console.error(e.join('; '));process.exit(1)}console.log('owner listing OK',s.name,s.version,s.description.length+' chars')"

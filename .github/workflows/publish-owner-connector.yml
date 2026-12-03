@@ -1,0 +1,40 @@
+name: Publish owner connector listing (MCP Registry)
+
+# 2026-12-02 (D-1202-06, "be the answer"): the owner connector (a person's own Claude/ChatGPT/Grok reading their own records from every
+# doctor) had no registry entry, so directories that copy the official registry (Glama, PulseMCP, mcp.so) only showed the public
+# no-records server. This publishes registry/owner-connector/server.json, a remote-only entry with no npm package, with the same
+# GitHub OIDC login as publish-mcp.yml (no secret). Runs when that file changes on main, or by hand. Idempotent: an
+# already-published version counts as success.
+
+on:
+  push:
+    branches: [main]
+    paths: ["registry/owner-connector/server.json"]
+  workflow_dispatch:
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write # MCP Registry OIDC auth
+    steps:
+      - uses: actions/checkout@v6
+      - name: Install mcp-publisher
+        run: |
+          curl -L "https://github.com/modelcontextprotocol/registry/releases/latest/download/mcp-publisher_$(uname -s | tr '[:upper:]' '[:lower:]')_$(uname -m | sed 's/x86_64/amd64/;s/aarch64/arm64/').tar.gz" | tar xz mcp-publisher
+      - name: Authenticate to MCP Registry (OIDC — no secret)
+        run: ./mcp-publisher login github-oidc
+      - name: Publish (retry + idempotent)
+        working-directory: registry/owner-connector
+        run: |
+          V=$(node -p "require('./server.json').version")
+          for attempt in 1 2 3 4 5; do
+            if OUT="$(../../mcp-publisher publish 2>&1)"; then RC=0; else RC=$?; fi
+            echo "$OUT"
+            if [ $RC -eq 0 ]; then echo "registry publish OK ${V} (attempt $attempt)"; exit 0; fi
+            if echo "$OUT" | grep -qiE "already (exists|published)|version .*exists|duplicate"; then echo "registry already has ${V}"; exit 0; fi
+            echo "attempt $attempt failed (rc=$RC); retrying in 30s"; sleep 30
+          done
+          echo "::error::owner connector registry publish failed for ${V}; re-run this workflow (Actions → Run workflow)."
+          exit 1
