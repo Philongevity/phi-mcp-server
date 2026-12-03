@@ -7,13 +7,13 @@
     "url": "https://github.com/Philongevity/phi-mcp-server",
     "source": "github"
   },
-  "version": "0.7.3",
+  "version": "0.7.4",
   "websiteUrl": "https://philongevity.com/for-agents",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@phi-longevity/mcp-server",
-      "version": "0.7.3",
+      "version": "0.7.4",
       "transport": {
         "type": "stdio"
       }
@@ -23,10 +23,6 @@
     {
       "type": "streamable-http",
       "url": "https://philongevity.com/mcp"
-    },
-    {
-      "type": "streamable-http",
-      "url": "https://philongevity.com/mcp-app"
     }
   ]
 }
