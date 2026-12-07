@@ -144,8 +144,16 @@ Synthetic-only at the protocol boundary; the npm package stores nothing; aggrega
 to stderr, never values or recommendation text); zero access to Firestore / the HIPAA
 datastore / user accounts. GDPR: processes no personal data (synthetic only) → minimal exposure.
 
+## Try it on Glama
+
+[![Philongevity/phi-mcp-server MCP server](https://glama.ai/mcp/servers/Philongevity/phi-mcp-server/badges/score.svg)](https://glama.ai/mcp/servers/Philongevity/phi-mcp-server)
+
+Our listing on Glama: https://glama.ai/mcp/servers/Philongevity/phi-mcp-server. There you can browse the server's tools,
+check its quality score, and test it online with [MCP Inspector](https://glama.ai/mcp/inspector) before installing anything.
+
 ## Links
 
+- Glama listing: https://glama.ai/mcp/servers/Philongevity/phi-mcp-server
 - Agent docs: https://philongevity.com/for-agents
 - Methodology: https://philongevity.com/methodology
 - Phi Longevity: https://philongevity.com
