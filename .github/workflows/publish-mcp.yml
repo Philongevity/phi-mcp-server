@@ -170,6 +170,31 @@ jobs:
           echo "::error::MCP Registry publish failed after retries for ${V}. npm is published, so re-run this workflow (Actions → Run workflow) to retry the registry step only — no re-tag, no device-code."
           exit 1
 
+      # 2026-12-07 (weekly drift check WARN "older registry versions are still status=active"): after a successful publish,
+      # mark every OLDER active version of THIS server deprecated, so registry clients only offer the current one. Never
+      # touches the current version or any other server (e.g. the owner connector, phi-longevity-my-records). Uses the
+      # same OIDC login as the publish step. Non-fatal: a registry hiccup here must never turn a good release red.
+      - name: Deprecate older registry versions of this server (non-fatal)
+        if: steps.npm.outputs.npm_ready == 'true'
+        continue-on-error: true
+        run: |
+          V="${{ steps.ver.outputs.version }}"
+          NAME="$(node -p "require('./server.json').name")"
+          OLD="$(curl -fsSL "https://registry.modelcontextprotocol.io/v0/servers?search=Philongevity&limit=100" | NAME="$NAME" V="$V" node -e '
+            let s=""; process.stdin.on("data",d=>s+=d).on("end",()=>{
+              const out=[];
+              for (const e of JSON.parse(s).servers||[]) {
+                const m=(e._meta||{})["io.modelcontextprotocol.registry/official"]||{};
+                if (e.server.name===process.env.NAME && e.server.version!==process.env.V && m.status==="active") out.push(e.server.version);
+              }
+              console.log(out.join(" "));
+            })')"
+          echo "older active versions of ${NAME}: ${OLD:-none}"
+          for old in $OLD; do
+            ./mcp-publisher status --status deprecated --message "Superseded by ${V}; use the latest version." "$NAME" "$old" \
+              && echo "deprecated ${old}" || echo "::warning::could not deprecate ${old}"
+          done
+
       - name: Registry publish skipped notice
         if: steps.npm.outputs.npm_ready != 'true'
         run: echo "::notice::Registry publish skipped because npm ${{ steps.ver.outputs.version }} is not on npm. Check the trusted-publisher settings on npmjs.com, then re-run this workflow (Actions → Run workflow)."
