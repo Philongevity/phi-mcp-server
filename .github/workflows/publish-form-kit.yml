@@ -30,8 +30,21 @@ jobs:
             if OUT="$(../../mcp-publisher publish 2>&1)"; then RC=0; else RC=$?; fi
             echo "$OUT"
             if [ $RC -eq 0 ]; then echo "registry publish OK ${V} (attempt $attempt)"; exit 0; fi
-            if echo "$OUT" | grep -qiE "already (exists|published)|version .*exists|duplicate"; then echo "registry already has ${V}"; exit 0; fi
+            if echo "$OUT" | grep -qiE "already (exists|published)|version .*exists|duplicate version"; then echo "registry already has ${V}"; exit 0; fi
             echo "attempt $attempt failed (rc=$RC); retrying in 30s"; sleep 30
           done
           echo "::error::form kit registry publish failed for ${V}; re-run this workflow (Actions → Run workflow)."
           exit 1
+
+      # The registry's search reads only a listing's NAME, so "phi-longevity-form-kit" was never found by "medical" or "hospital". The kit moved
+      # to a plain name, and the old listing is withdrawn: the registry treats one server under two names as spam. Undo: --status active.
+      # Runs only after the new name is really there, so we are never left with no listing.
+      - name: Withdraw the old name
+        run: |
+          OLD=io.github.Philongevity/phi-longevity-form-kit
+          NEW=io.github.Philongevity/hospital-medical-records-release-form
+          [ "$(node -p "require('./registry/form-kit/server.json').name")" = "$NEW" ] || { echo "::error::unexpected listing name"; exit 1; }
+          API=https://registry.modelcontextprotocol.io/v0/servers
+          for i in 1 2 3 4 5 6; do curl -sf "$API/${NEW/\//%2F}/versions/latest" >/dev/null && break; [ $i = 6 ] && { echo "::error::new listing not visible; old one left alone"; exit 1; }; sleep 10; done
+          if curl -sf "$API/${OLD/\//%2F}/versions/1.0.0?include_deleted=true" | grep -q '"status":"deleted"'; then echo "already withdrawn"; exit 0; fi
+          ./mcp-publisher status --status deleted --message "Moved to $NEW" "$OLD" 1.0.0
