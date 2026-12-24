@@ -1,8 +1,8 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.Philongevity/phi-longevity-form-kit",
-  "title": "Phi Longevity Form Kit: hospital medical-records release forms",
-  "description": "Get a hospital's own medical-records release form. $1 in USDC, charged only if we confirm the form.",
+  "name": "io.github.Philongevity/hospital-medical-records-release-form",
+  "title": "Hospital medical-records release forms, by Phi Longevity",
+  "description": "A hospital's own medical-records release form, where to send it, who may sign. $1 USDC if confirmed.",
   "repository": { "url": "https://github.com/Philongevity/phi-mcp-server", "source": "github", "subfolder": "registry/form-kit" },
   "version": "1.0.0",
   "websiteUrl": "https://form-kit-564052755177.us-central1.run.app",
